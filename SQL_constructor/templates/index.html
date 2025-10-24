@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Builder - Веб конструктор SQL запросов</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <nav class="top-navbar">
+            <div class="nav-left">
+                <div class="logo">
+                    <i class="fas fa-database"></i>
+                    <span>SQL Builder</span>
+                </div>
+            </div>
+            <div class="nav-center">
+            </div>
+            <div class="nav-right">
+                <button class="btn btn-secondary" onclick="clearOutput()">
+                    <i class="fas fa-trash-alt"></i>
+                    Очистить
+                </button>
+            </div>
+        </nav>
+
+        <div class="main-workspace">
+            <aside class="builder-sidebar">
+                <div class="sidebar-section">
+                    <h3><i class="fas fa-layer-group"></i> Тип запроса</h3>
+                    <div class="query-type-selector">
+                        <div class="query-type-grid">
+                            <button type="button" class="query-type-btn active" data-type="SELECT" onclick="selectQueryType('SELECT', this)">
+                                <i class="fas fa-search"></i>
+                                <span>SELECT</span>
+                                <small>Выборка данных</small>
+                            </button>
+                            <button type="button" class="query-type-btn" data-type="INSERT" onclick="selectQueryType('INSERT', this)">
+                                <i class="fas fa-plus-circle"></i>
+                                <span>INSERT</span>
+                                <small>Добавление</small>
+                            </button>
+                            <button type="button" class="query-type-btn" data-type="UPDATE" onclick="selectQueryType('UPDATE', this)">
+                                <i class="fas fa-edit"></i>
+                                <span>UPDATE</span>
+                                <small>Обновление</small>
+                            </button>
+                            <button type="button" class="query-type-btn" data-type="DELETE" onclick="selectQueryType('DELETE', this)">
+                                <i class="fas fa-trash"></i>
+                                <span>DELETE</span>
+                                <small>Удаление</small>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" action="/build-query" id="sql-form">
+                    <input type="hidden" name="query_type" id="query_type" value="{% if form_data %}{{ form_data.query_type }}{% else %}SELECT{% endif %}">
+
+                    <div class="sidebar-section">
+                        <h3><i class="fas fa-table"></i> Основные параметры</h3>
+                        
+                        <div class="form-group">
+                            <label for="table_name">Таблица</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-table"></i>
+                                <input type="text" name="table_name" id="table_name" 
+                                       value="{% if form_data %}{{ form_data.table_name }}{% endif %}" 
+                                       placeholder="Введите название таблицы" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="select-fields-group">
+                            <label for="select_fields">Поля для выборки</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-columns"></i>
+                                <input type="text" name="select_fields" id="select_fields" 
+                                       value="{% if form_data %}{{ form_data.select_fields }}{% endif %}" 
+                                       placeholder="id, name, email или * для всех">
+                            </div>
+                            <div class="field-suggestions">
+                                <button type="button" class="suggestion-btn" onclick="addField('*')">Все поля (*)</button>
+                                <button type="button" class="suggestion-btn" onclick="addField('id')">ID</button>
+                                <button type="button" class="suggestion-btn" onclick="addField('name')">Name</button>
+                                <button type="button" class="suggestion-btn" onclick="addField('email')">Email</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="delete-conditions-group" style="display: none;">
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section collapsible collapsed" id="insert-fields-section" style="display: none;">
+                        <h3 onclick="toggleSection(this)"><i class="fas fa-plus"></i> Поля и значения (INSERT) <i class="fas fa-chevron-down toggle-icon"></i></h3>
+                        <div class="collapsible-content">
+                            <div class="form-group">
+                                <label for="insert_fields">Поля для вставки</label>
+                                <div class="input-with-icon">
+                                    <i class="fas fa-columns"></i>
+                                    <input type="text" name="insert_fields" id="insert_fields" 
+                                           value="{% if form_data %}{{ form_data.insert_fields }}{% endif %}" 
+                                           placeholder="name, email, age">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="insert_values">Значения для вставки</label>
+                                <div class="input-with-icon">
+                                    <i class="fas fa-edit"></i>
+                                    <input type="text" name="insert_values" id="insert_values" 
+                                           value="{% if form_data %}{{ form_data.insert_values }}{% endif %}" 
+                                           placeholder="'Иван Петров', 'ivan@mail.ru', 25">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section collapsible collapsed" id="update-fields-section" style="display: none;">
+                        <h3 onclick="toggleSection(this)"><i class="fas fa-edit"></i> Обновляемые поля (UPDATE) <i class="fas fa-chevron-down toggle-icon"></i></h3>
+                        <div class="collapsible-content">
+                            <div class="form-group">
+                                <label for="update_set">Обновляемые поля и значения</label>
+                                <div class="input-with-icon">
+                                    <i class="fas fa-edit"></i>
+                                    <textarea name="update_set" id="update_set" rows="3" 
+                                              placeholder="name = 'Новое имя', email = 'new@mail.ru', age = 30">{% if form_data %}{{ form_data.update_set }}{% endif %}</textarea>
+                                </div>
+                                <div class="condition-examples">
+                                    <small><i class="fas fa-lightbulb"></i> Примеры:</small>
+                                    <div class="example-tags">
+                                        <span class="example-tag" onclick="setUpdateField('name = \'Новое имя\'')">name = 'Новое имя'</span>
+                                        <span class="example-tag" onclick="setUpdateField('status = \'active\'')">status = 'active'</span>
+                                        <span class="example-tag" onclick="setUpdateField('updated_at = NOW()')">updated_at = NOW()</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section collapsible collapsed">
+                        <h3 onclick="toggleSection(this)"><i class="fas fa-filter"></i> Условия (WHERE) <i class="fas fa-chevron-down toggle-icon"></i></h3>
+                        <div class="collapsible-content">
+                            <div class="conditions-builder">
+                            <div class="form-group">
+                                <label for="where_conditions">Условия фильтрации</label>
+                                <div class="input-with-icon">
+                                    <i class="fas fa-filter"></i>
+                                    <input type="text" name="where_conditions" id="where_conditions" 
+                                           value="{% if form_data %}{{ form_data.where_conditions }}{% endif %}" 
+                                           placeholder="age > 18 AND status = 'active'">
+                                </div>
+                                <div class="condition-examples">
+                                    <small><i class="fas fa-lightbulb"></i> Примеры:</small>
+                                    <div class="example-tags">
+                                        <span class="example-tag" onclick="setCondition('age > 18')">age > 18</span>
+                                        <span class="example-tag" onclick="setCondition('status = \'active\'')">status = 'active'</span>
+                                        <span class="example-tag" onclick="setCondition('created_at >= \'2024-01-01\'')">дата >= '2024-01-01'</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="advanced-conditions" id="advanced-conditions" style="display: none;">
+                                <div class="condition-row">
+                                    <select class="condition-field">
+                                        <option>Выберите поле</option>
+                                        <option value="id">ID</option>
+                                        <option value="name">Name</option>
+                                        <option value="email">Email</option>
+                                        <option value="age">Age</option>
+                                        <option value="created_at">Created At</option>
+                                    </select>
+                                    <select class="condition-operator">
+                                        <option value="=">=</option>
+                                        <option value="!=">!=</option>
+                                        <option value=">">></option>
+                                        <option value="<"><</option>
+                                        <option value=">=">>=</option>
+                                        <option value="<="><=</option>
+                                        <option value="LIKE">LIKE</option>
+                                        <option value="IN">IN</option>
+                                    </select>
+                                    <input type="text" class="condition-value" placeholder="Значение">
+                                    <button type="button" class="btn-icon" onclick="removeCondition(this)">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <button type="button" class="btn btn-outline btn-small" onclick="toggleAdvancedConditions()">
+                                <i class="fas fa-cogs"></i>
+                                Конструктор условий
+                            </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section collapsible collapsed">
+                        <h3 class="collapsible-header" onclick="toggleSection(this)">
+                            <i class="fas fa-link"></i> 
+                            Объединения (JOIN)
+                            <i class="fas fa-chevron-down toggle-icon"></i>
+                        </h3>
+                        <div class="collapsible-content">
+                            <div class="join-builder">
+                                <div class="form-group">
+                                    <label for="join_type">Тип объединения</label>
+                                    <div class="join-type-selector">
+                                        <select name="join_type" id="join_type" class="modern-select">
+                                            <option value="INNER" {% if form_data and form_data.join_type == 'INNER' %}selected{% endif %}>
+                                                INNER JOIN
+                                            </option>
+                                            <option value="LEFT" {% if form_data and form_data.join_type == 'LEFT' %}selected{% endif %}>
+                                                LEFT JOIN
+                                            </option>
+                                            <option value="RIGHT" {% if form_data and form_data.join_type == 'RIGHT' %}selected{% endif %}>
+                                                RIGHT JOIN
+                                            </option>
+                                            <option value="FULL" {% if form_data and form_data.join_type == 'FULL' %}selected{% endif %}>
+                                                FULL OUTER JOIN
+                                            </option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="join_table">Присоединяемая таблица</label>
+                                    <div class="input-with-icon">
+                                        <i class="fas fa-table"></i>
+                                        <input type="text" name="join_table" id="join_table" 
+                                               value="{% if form_data %}{{ form_data.join_table }}{% endif %}" 
+                                               placeholder="orders">
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="join_condition">Условие объединения (ON)</label>
+                                    <div class="input-with-icon">
+                                        <i class="fas fa-equals"></i>
+                                        <input type="text" name="join_condition" id="join_condition" 
+                                               value="{% if form_data %}{{ form_data.join_condition }}{% endif %}" 
+                                               placeholder="users.id = orders.user_id">
+                                    </div>
+                                    <div class="join-examples">
+                                        <small><i class="fas fa-info-circle"></i> Примеры связей:</small>
+                                        <div class="example-tags">
+                                            <span class="example-tag" onclick="setJoinCondition('users.id = orders.user_id')">ID связь</span>
+                                            <span class="example-tag" onclick="setJoinCondition('posts.author_id = users.id')">Автор поста</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="join-preview" id="join-preview" style="display: none;">
+                                    <div class="preview-box">
+                                        <i class="fas fa-eye"></i>
+                                        <span>Предварительный просмотр JOIN</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section collapsible collapsed">
+                        <h3 class="collapsible-header" onclick="toggleSection(this)">
+                            <i class="fas fa-sort"></i> 
+                            Сортировка (ORDER BY)
+                            <i class="fas fa-chevron-down toggle-icon"></i>
+                        </h3>
+                        <div class="collapsible-content">
+                            <div class="form-group">
+                                <label for="order_field">Поле для сортировки</label>
+                                <div class="input-with-icon">
+                                    <i class="fas fa-sort-amount-down"></i>
+                                    <input type="text" name="order_field" id="order_field" 
+                                           value="{% if form_data %}{{ form_data.order_field }}{% endif %}" 
+                                           placeholder="created_at">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Направление сортировки</label>
+                                <div class="radio-group">
+                                    <label class="radio-option">
+                                        <input type="radio" name="order_direction" value="ASC" 
+                                               {% if not form_data or form_data.order_direction == 'ASC' %}checked{% endif %}>
+                                        <span class="radio-custom"></span>
+                                        <i class="fas fa-sort-amount-up"></i>
+                                        По возрастанию (ASC)
+                                    </label>
+                                    <label class="radio-option">
+                                        <input type="radio" name="order_direction" value="DESC" 
+                                               {% if form_data and form_data.order_direction == 'DESC' %}checked{% endif %}>
+                                        <span class="radio-custom"></span>
+                                        <i class="fas fa-sort-amount-down"></i>
+                                        По убыванию (DESC)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section collapsible collapsed">
+                        <h3 class="collapsible-header" onclick="toggleSection(this)">
+                            <i class="fas fa-layer-group"></i> 
+                            Группировка (GROUP BY)
+                            <i class="fas fa-chevron-down toggle-icon"></i>
+                        </h3>
+                        <div class="collapsible-content">
+                            <div class="form-group">
+                                <label for="group_fields">Поля для группировки</label>
+                                <div class="input-with-icon">
+                                    <i class="fas fa-object-group"></i>
+                                    <input type="text" name="group_fields" id="group_fields" 
+                                           value="{% if form_data %}{{ form_data.group_fields }}{% endif %}" 
+                                           placeholder="department, position">
+                                </div>
+                                <small class="field-hint">
+                                    <i class="fas fa-info-circle"></i>
+                                    Разделите поля запятыми для группировки по нескольким критериям
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section collapsible collapsed">
+                        <h3 class="collapsible-header" onclick="toggleSection(this)">
+                            <i class="fas fa-hashtag"></i> 
+                            Ограничения (LIMIT)
+                            <i class="fas fa-chevron-down toggle-icon"></i>
+                        </h3>
+                        <div class="collapsible-content">
+                            <div class="form-group">
+                                <label for="limit_count">Максимальное количество записей</label>
+                                <div class="input-with-icon">
+                                    <i class="fas fa-hashtag"></i>
+                                    <input type="number" name="limit_count" id="limit_count" 
+                                           value="{% if form_data %}{{ form_data.limit_count }}{% endif %}" 
+                                           placeholder="100" min="1" max="10000">
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-actions">
+                        <button type="submit" class="btn btn-primary btn-large">
+                            <i class="fas fa-play"></i>
+                            Построить запрос
+                        </button>
+                        <div class="action-buttons">
+                            <button type="button" class="btn btn-outline" onclick="clearForm()">
+                                <i class="fas fa-trash"></i>
+                                Очистить
+                            </button>
+                            <button type="button" class="btn btn-outline" onclick="saveQuery()">
+                                <i class="fas fa-save"></i>
+                                Сохранить
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </aside>
+
+            <main class="query-workspace">
+                <div class="workspace-header">
+                    <div class="workspace-title">
+                        <i class="fas fa-code"></i>
+                        <span>SQL Запрос</span>
+                    </div>
+                    <div class="workspace-actions">
+                        {% if sql_query %}
+                        <button class="btn btn-outline btn-small" onclick="copyToClipboard()">
+                            <i class="fas fa-copy"></i>
+                            Копировать
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="query-result-container">
+                    {% if sql_query %}
+                        <div class="sql-editor">
+                            <div class="editor-header">
+                                <div class="editor-tabs">
+                                    <div class="tab active">
+                                        <i class="fas fa-file-code"></i>
+                                        <span>query.sql</span>
+                                    </div>
+                                </div>
+                                <div class="editor-controls">
+                                    <button class="control-btn" title="Развернуть">
+                                        <i class="fas fa-expand"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="editor-content">
+                                <div class="line-numbers">
+                                    {% set lines = sql_query.split('\n') %}
+                                    {% for line in lines %}
+                                    <div class="line-number">{{ loop.index }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="sql-code">
+                                    <pre><code class="language-sql">{{ sql_query }}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="validation-result" class="validation-result"></div>
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-code"></i>
+                        </div>
+                        <h3>Создайте свой первый SQL запрос</h3>
+                        <p>Используйте панель слева для настройки параметров запроса. SQL код появится здесь после нажатия кнопки "Построить запрос".</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </main>
+        </div>
+    </div>
+
+
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="/static/script.js"></script>
+</body>
+</html>

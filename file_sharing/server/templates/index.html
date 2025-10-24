@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Файлообменник</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Файлообменник</h1>
+            <p>Современная система обмена файлами</p>
+        </div>
+        
+        <div class="content">
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">↑</div>
+                    <h3>Загрузить файлы</h3>
+                    <p>Перетащите файлы сюда или нажмите для выбора</p>
+                    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                        Выбрать файлы
+                    </button>
+                    <input type="file" id="fileInput" multiple>
+                </div>
+                
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+                
+                <div class="message" id="message"></div>
+            </div>
+            
+            <div class="files-section">
+                <h3>Загруженные файлы</h3>
+                <div class="files-grid" id="filesGrid">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

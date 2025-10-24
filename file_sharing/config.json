@@ -1,0 +1,14 @@
+{
+    "server": {
+        "host": "127.0.0.1",
+        "port": 8000,
+        "upload_folder": "../uploads",
+        "max_file_size_mb": 100,
+        "allowed_extensions": []
+    },
+    "client": {
+        "default_server_url": "http://127.0.0.1:8000",
+        "download_folder": "C:/Users/Роман/Downloads",
+        "auto_refresh_interval": 30
+    }
+}
